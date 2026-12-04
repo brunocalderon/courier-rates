@@ -117,6 +117,14 @@ function readRutCliente(data: Record<string, unknown>): string {
   return ''
 }
 
+/** Round CLP shipping quotes up to the next 100 (e.g. 5760 → 5800). */
+function roundStarkenAmountUpToHundred(amount: number): number {
+  if (!Number.isFinite(amount)) {
+    return amount
+  }
+  return Math.ceil(amount / 100) * 100
+}
+
 function extractAmountFromTarifasResponse(body: unknown): number | null {
   const candidates: number[] = []
 
@@ -343,7 +351,7 @@ export async function fetchStarkenPrice(
   return {
     ok: true,
     price: {
-      calculated_amount: amount,
+      calculated_amount: roundStarkenAmountUpToHundred(amount),
       is_calculated_price_tax_inclusive: true,
     },
     currency_code: currency,

@@ -320,7 +320,7 @@ Unmatched communes (no Starken service) return HTTP **422**.
 
 | Worker field | Notes |
 |--------------|--------|
-| `calculated_amount` | First monetary field found in JSON (`valorFlete`, `tarifa`, `monto`, `total`, …) |
+| `calculated_amount` | First monetary field found in JSON (`valorFlete`, `tarifa`, `monto`, `total`, …), rounded **up** to the next 100 CLP (5760 → 5800) |
 | `is_calculated_price_tax_inclusive` | `true` (CLP quotes) |
 | `currency_code` | From `context.currency_code`, default `clp` |
 
