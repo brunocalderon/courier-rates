@@ -125,6 +125,135 @@ function roundStarkenAmountUpToHundred(amount: number): number {
   return Math.ceil(amount / 100) * 100
 }
 
+type StarkenTarifaRow = {
+  costoTotal?: unknown
+  tipoEntrega?: { codigoTipoEntrega?: unknown }
+  tipoServicio?: { codigoTipoServicio?: unknown }
+}
+
+type StarkenTarifaFilter = {
+  codigoTipoEntrega: number
+  codigoTipoServicio: number
+}
+
+function readCarrierServiceCode(optionData: Record<string, unknown>): string | null {
+  const raw = optionData.carrier_service_code
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    return raw.trim()
+  }
+  return null
+}
+
+function tarifaFilterForCarrierServiceCode(
+  code: string,
+): StarkenTarifaFilter | { error: string } {
+  switch (code) {
+    case 'standard':
+      return { codigoTipoEntrega: 2, codigoTipoServicio: 0 }
+    default:
+      return { error: `Unsupported Starken carrier_service_code "${code}"` }
+  }
+}
+
+function extractListaTarifas(body: unknown): StarkenTarifaRow[] | null {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return null
+  }
+  const lista = (body as Record<string, unknown>).listaTarifas
+  if (!Array.isArray(lista)) {
+    return null
+  }
+  return lista as StarkenTarifaRow[]
+}
+
+function readPositiveCostoTotal(row: StarkenTarifaRow): number | null {
+  const cost = row.costoTotal
+  if (typeof cost === 'number' && Number.isFinite(cost) && cost > 0) {
+    return cost
+  }
+  if (typeof cost === 'string') {
+    const trimmed = cost.trim()
+    if (/^\d+(\.\d+)?$/.test(trimmed)) {
+      const n = Number(trimmed)
+      if (Number.isFinite(n) && n > 0) {
+        return n
+      }
+    }
+  }
+  return null
+}
+
+function matchTarifaCostoTotal(
+  tarifas: StarkenTarifaRow[],
+  filter: StarkenTarifaFilter,
+): number | null {
+  for (const row of tarifas) {
+    const codigoTipoEntrega = row.tipoEntrega?.codigoTipoEntrega
+    const codigoTipoServicio = row.tipoServicio?.codigoTipoServicio
+    if (
+      codigoTipoEntrega === filter.codigoTipoEntrega &&
+      codigoTipoServicio === filter.codigoTipoServicio
+    ) {
+      const cost = readPositiveCostoTotal(row)
+      if (cost !== null) {
+        return cost
+      }
+    }
+  }
+  return null
+}
+
+function maxCostoTotalFromLista(tarifas: StarkenTarifaRow[]): number | null {
+  let max: number | null = null
+  for (const row of tarifas) {
+    const cost = readPositiveCostoTotal(row)
+    if (cost !== null && (max === null || cost > max)) {
+      max = cost
+    }
+  }
+  return max
+}
+
+type ResolveStarkenAmountResult =
+  | { ok: true; amount: number }
+  | { ok: false; message: string }
+
+function resolveStarkenAmount(
+  body: unknown,
+  optionData: Record<string, unknown>,
+): ResolveStarkenAmountResult {
+  const listaTarifas = extractListaTarifas(body)
+  const serviceCode = readCarrierServiceCode(optionData)
+
+  if (listaTarifas !== null && listaTarifas.length > 0) {
+    if (serviceCode !== null) {
+      const filterResult = tarifaFilterForCarrierServiceCode(serviceCode)
+      if ('error' in filterResult) {
+        return { ok: false, message: filterResult.error }
+      }
+      const amount = matchTarifaCostoTotal(listaTarifas, filterResult)
+      if (amount === null) {
+        return {
+          ok: false,
+          message: `No Starken rate for carrier_service_code "${serviceCode}" (tipoEntrega ${filterResult.codigoTipoEntrega}, tipoServicio ${filterResult.codigoTipoServicio})`,
+        }
+      }
+      return { ok: true, amount: Math.round(amount) }
+    }
+
+    const maxAmount = maxCostoTotalFromLista(listaTarifas)
+    if (maxAmount !== null) {
+      return { ok: true, amount: Math.round(maxAmount) }
+    }
+  }
+
+  const legacyAmount = extractAmountFromTarifasResponse(body)
+  if (legacyAmount === null) {
+    return { ok: false, message: 'Could not read shipping amount from Starken response' }
+  }
+  return { ok: true, amount: legacyAmount }
+}
+
 function extractAmountFromTarifasResponse(body: unknown): number | null {
   const candidates: number[] = []
 
@@ -155,6 +284,7 @@ function extractAmountFromTarifasResponse(body: unknown): number | null {
     if (typeof value === 'object') {
       const record = value as Record<string, unknown>
       const preferredKeys = [
+        'costoTotal',
         'valorFlete',
         'valorTarifa',
         'tarifa',
@@ -210,7 +340,7 @@ function starkenErrorMessage(body: unknown, fallback: string): string {
 export async function fetchStarkenPrice(
   env: AppEnv['Bindings'],
   basicAuth: string,
-  _optionData: Record<string, unknown>,
+  optionData: Record<string, unknown>,
   data: Record<string, unknown>,
   context: CalculatePriceContext,
 ): Promise<StarkenPriceResult> {
@@ -334,12 +464,12 @@ export async function fetchStarkenPrice(
     }
   }
 
-  const amount = extractAmountFromTarifasResponse(responseJson)
-  if (amount === null) {
+  const amountResult = resolveStarkenAmount(responseJson, optionData)
+  if (!amountResult.ok) {
     return {
       ok: false,
-      status: 502,
-      message: 'Could not read shipping amount from Starken response',
+      status: 422,
+      message: amountResult.message,
     }
   }
 
@@ -351,7 +481,7 @@ export async function fetchStarkenPrice(
   return {
     ok: true,
     price: {
-      calculated_amount: roundStarkenAmountUpToHundred(amount),
+      calculated_amount: roundStarkenAmountUpToHundred(amountResult.amount),
       is_calculated_price_tax_inclusive: true,
     },
     currency_code: currency,

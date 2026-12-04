@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-This document specifies Medusa's native fulfillment-provider contract for calculated shipping prices and a proposed HTTP contract for an external courier-rate service.
+This document specifies Medusa's native fulfillment-provider contract for calculated shipping prices and the HTTP contract used by **courier-prices** (the external rate service).
 
 Medusa does not impose an HTTP API on couriers. A custom fulfillment provider adapts its native TypeScript interface to the external service. The shipping option must use `price_type: "calculated"`.
 
@@ -39,42 +39,38 @@ The following JSON envelope represents the three method arguments for readabilit
 ```json
 {
   "optionData": {
-    "id": "standard",
-    "carrier": "blue-express",
-    "service_code": "standard"
+    "carrier_id": "starken",
+    "carrier_service_code": "standard"
   },
-  "data": {
-    "quote_id": "quote_123"
-  },
+  "data": {},
   "context": {
-    "id": "cart_123",
     "currency_code": "clp",
-    "region_id": "reg_123",
-    "customer_id": "cus_123",
-    "sales_channel_id": "sc_123",
     "from_location": {
       "id": "sloc_123",
       "name": "Optima HQ",
       "address": {
-        "address_1": "Santa Rosa",
+        "address_1": "Avenida Santa Rosa 1000",
         "city": "Santiago",
-        "province": "RM",
-        "country_code": "cl"
+        "province": "cl-rm",
+        "country_code": "cl",
+        "postal_code": null
       }
     },
     "shipping_address": {
       "address_1": "Avenida Providencia 1500",
+      "address_2": null,
       "city": "Providencia",
-      "province": "RM",
-      "country_code": "cl"
+      "province": "cl-rm",
+      "country_code": "cl",
+      "postal_code": null
     },
     "items": [
       {
         "id": "cali_123",
         "variant_id": "variant_123",
         "quantity": 3,
-        "unit_price": 10000,
         "variant": {
+          "id": "variant_123",
           "sku": "OPTCDPM1K",
           "weight": 1000,
           "length": 200,
@@ -164,98 +160,121 @@ x-publishable-api-key: <publishable_api_key>
 
 The endpoint returns the updated cart. The client cannot set the shipping amount through a native `amount` input.
 
-## 4. Proposed external courier-rate HTTP contract
+## 4. Courier-prices HTTP contract
 
-This section is an Optima integration design, not a Medusa-defined standard. A provider adapter constructs this request from the three native arguments.
+This section is not a Medusa-defined standard. The fulfillment provider POSTs the same three native arguments to **courier-prices** without a separate flattened rate schema.
+
+Per-carrier route:
 
 ```http
-POST /v1/rates
+POST /starken/calculate
 Content-Type: application/json
-Authorization: Bearer <server_side_api_token>
+Authorization: Bearer <API_BEARER_TOKEN>
+```
+
+Unified multi-carrier route — same body plus top-level `courier`:
+
+```http
+POST /api/calculate
+Content-Type: application/json
+Authorization: Bearer <API_BEARER_TOKEN>
 ```
 
 ### 4.1. Request body
 
+`POST /starken/calculate` accepts `optionData`, `data`, and `context` (same shape as §2.1). For `POST /api/calculate`, add `"courier": "starken"` at the top level.
+
 ```json
 {
-  "currency_code": "clp",
-  "carrier": "blue-express",
-  "service_code": "standard",
-  "origin": {
-    "country_code": "cl",
-    "region_code": "cl-rm",
-    "city": "Santiago",
-    "address_1": "Santa Rosa"
+  "optionData": {
+    "carrier_id": "starken",
+    "carrier_service_code": "standard"
   },
-  "destination": {
-    "country_code": "cl",
-    "region_code": "cl-rm",
-    "city": "Providencia",
-    "address_1": "Avenida Providencia 1500"
-  },
-  "items": [
-    {
-      "sku": "OPTCDPM1K",
-      "quantity": 3,
-      "weight_g": 1000,
-      "length_mm": 200,
-      "width_mm": 100,
-      "height_mm": 100,
-      "unit_value": 10000
-    }
-  ],
+  "data": {},
   "context": {
-    "cart_id": "cart_123",
-    "customer_id": "cus_123",
-    "sales_channel_id": "sc_123"
+    "currency_code": "clp",
+    "from_location": {
+      "id": "sloc_123",
+      "name": "Optima HQ",
+      "address": {
+        "address_1": "Avenida Santa Rosa 1000",
+        "city": "Santiago",
+        "province": "cl-rm",
+        "country_code": "cl",
+        "postal_code": null
+      }
+    },
+    "shipping_address": {
+      "address_1": "Avenida Providencia 1500",
+      "address_2": null,
+      "city": "Providencia",
+      "province": "cl-rm",
+      "country_code": "cl",
+      "postal_code": null
+    },
+    "items": [
+      {
+        "id": "cali_123",
+        "variant_id": "variant_123",
+        "quantity": 3,
+        "variant": {
+          "id": "variant_123",
+          "sku": "OPTCDPM1K",
+          "weight": 1000,
+          "length": 200,
+          "width": 100,
+          "height": 100
+        }
+      }
+    ]
   }
 }
 ```
 
-Weights and dimensions are per unit, not per line. The proposed units are grams and millimeters. The adapter must verify and convert the actual units used by the product catalog. `unit_value` is in the request currency. Optional context identifiers should be omitted when unavailable or unnecessary. Region codes must be normalized by the adapter; `cl-rm` is a proposed canonical value, not a Medusa default.
+`optionData` keys such as `carrier_id` and `carrier_service_code` are provider-defined shipping-option metadata. Chile addresses: put the **commune** in `city` and a normalized region ISO code in `province` (e.g. `cl-rm`). Line-item `weight`, `length`, `width`, and `height` on the item or nested `variant` are **grams** and **millimeters** (per unit). Omit optional context fields when unavailable.
 
 ### 4.2. Successful response — HTTP 200
 
+Success echoes `optionData` carrier fields (`carrier_id`, `carrier_service_code` when present) plus price fields. Successful bodies omit `message`. Errors use the same carrier fields when available and include `message`:
+
 ```json
 {
-  "id": "quote_123",
-  "carrier": "blue-express",
-  "service_code": "standard",
-  "currency_code": "clp",
-  "amount": 4500,
-  "tax_inclusive": true,
-  "estimated_delivery": {
-    "min_days": 1,
-    "max_days": 2
-  },
-  "expires_at": "2026-12-04T16:00:00Z"
+  "status": "success",
+  "carrier_id": "starken",
+  "carrier_service_code": "standard",
+  "calculated_amount": 4500,
+  "is_calculated_price_tax_inclusive": true,
+  "currency_code": "clp"
 }
 ```
-
-The essential response fields for price mapping are `currency_code`, `amount`, and `tax_inclusive`. Quote identifiers, expiry and delivery estimates are additional proposed integration fields. Medusa does not automatically persist them through the two-field pricing response.
 
 ### 4.3. Response mapping
 
 ```typescript
-// After validating the external response's amount, currency and tax flag:
+// After validating status === "success":
 return {
-  calculated_amount: quote.amount,
-  is_calculated_price_tax_inclusive: quote.tax_inclusive,
+  calculated_amount: body.calculated_amount,
+  is_calculated_price_tax_inclusive: body.is_calculated_price_tax_inclusive,
 }
 ```
 
-### 4.4. Proposed error response — HTTP 422
+### 4.4. Error response
+
+HTTP status reflects the failure (e.g. 400, 401, 502). The body uses the same envelope with `status: "error"`:
 
 ```json
 {
-  "error": {
-    "code": "SERVICE_UNAVAILABLE_FOR_DESTINATION",
-    "message": "The selected service does not cover this destination."
-  }
+  "status": "error",
+  "carrier_id": "starken",
+  "carrier_service_code": "standard",
+  "calculated_amount": 0,
+  "is_calculated_price_tax_inclusive": false,
+  "currency_code": "clp",
+  "message": "The selected service does not cover this destination."
 }
 ```
 
-Use appropriate non-2xx responses for invalid requests, authentication failures and upstream failures. The provider should reject unavailable, invalid or expired rates, and handle timeouts explicitly.
+Use `message` for operator-facing detail. Handle timeouts and upstream failures explicitly in the provider.
 
 ## 5. Implementation constraints
 

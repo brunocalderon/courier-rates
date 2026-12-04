@@ -8,6 +8,7 @@ import type { AppEnv } from './env'
 import { fetchCourierPrice, type CourierId } from './fetch-courier-price'
 import {
   currencyCodeFromContext,
+  optionDataFromRequestBody,
   parseCalculateRequestBody,
 } from './validate-calculate-request'
 
@@ -21,19 +22,25 @@ export async function handleCalculate(
     try {
       raw = await c.req.json()
     } catch {
-      return c.json(courierPriceError(courier, 'Invalid JSON body'), 400)
+      return c.json(courierPriceError(courier, 'Invalid JSON body', null, {}), 400)
     }
   }
 
   const parsed = parseCalculateRequestBody(raw)
   if (!parsed.ok) {
     return c.json(
-      courierPriceError(courier, parsed.message),
+      courierPriceError(
+        courier,
+        parsed.message,
+        null,
+        optionDataFromRequestBody(raw),
+      ),
       parsed.status as ContentfulStatusCode,
     )
   }
 
   const { optionData, data, context } = parsed.body
+  const optionDataRecord = optionData ?? {}
   const currencyFromContext = currencyCodeFromContext(context)
 
   const result = await fetchCourierPrice(
@@ -46,7 +53,12 @@ export async function handleCalculate(
 
   if (!result.ok) {
     return c.json(
-      courierPriceError(courier, result.message, currencyFromContext),
+      courierPriceError(
+        courier,
+        result.message,
+        currencyFromContext,
+        optionDataRecord,
+      ),
       result.status as ContentfulStatusCode,
     )
   }
@@ -55,6 +67,6 @@ export async function handleCalculate(
     result.currency_code ?? currencyFromContext ?? null
 
   return c.json(
-    courierPriceSuccess(courier, result.price, currency),
+    courierPriceSuccess(optionDataRecord, courier, result.price, currency),
   )
 }

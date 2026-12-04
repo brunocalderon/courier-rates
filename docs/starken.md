@@ -26,7 +26,8 @@ curl -sS -X POST 'http://localhost:8787/starken/calculate' \
   -d '{
     "optionData": {
       "id": "starken_standard",
-      "carrier": "starken"
+      "carrier_id": "starken",
+      "carrier_service_code": "standard"
     },
     "data": {},
     "context": {
@@ -209,18 +210,20 @@ EOF
 
 ### Example: success response (map to Medusa)
 
-HTTP **200** — same envelope for every courier:
+HTTP **200** — echoes `optionData` carrier fields; no `message` on success:
 
 ```json
 {
   "status": "success",
-  "courier": "starken",
-  "calculated_amount": 4500,
+  "carrier_id": "starken",
+  "carrier_service_code": "standard",
+  "calculated_amount": 11900,
   "is_calculated_price_tax_inclusive": true,
-  "currency_code": "clp",
-  "message": ""
+  "currency_code": "clp"
 }
 ```
+
+(`calculated_amount` comes from Starken `listaTarifas[].costoTotal` — e.g. 11830 rounded **up** to 11900 CLP.)
 
 In the fulfillment provider:
 
@@ -238,7 +241,8 @@ HTTP **422** when the destination commune is not in the CSV or `matched` is fals
 ```json
 {
   "status": "error",
-  "courier": "starken",
+  "carrier_id": "starken",
+  "carrier_service_code": "standard",
   "calculated_amount": 0,
   "is_calculated_price_tax_inclusive": false,
   "currency_code": "clp",
@@ -315,16 +319,23 @@ Unmatched communes (no Starken service) return HTTP **422**.
 | `context.items` | `alto`, `ancho`, `largo`, `kilos` | Total weight; max dimensions per axis (single bulto) |
 | Wrangler vars | `cuentaCorriente`, `cuentaCorrienteDV` | Account |
 | `data.rut_cliente` | `rutCliente` | Optional |
+| `optionData.carrier_service_code` | — | Selects a row from Starken `listaTarifas` (see below) |
 
 ### Map Starken response → Medusa price
 
 | Worker field | Notes |
 |--------------|--------|
-| `calculated_amount` | First monetary field found in JSON (`valorFlete`, `tarifa`, `monto`, `total`, …), rounded **up** to the next 100 CLP (5760 → 5800) |
+| `calculated_amount` | Matching `listaTarifas[].costoTotal`, rounded **up** to the next 100 CLP (11830 → 11900) |
 | `is_calculated_price_tax_inclusive` | `true` (CLP quotes) |
 | `currency_code` | From `context.currency_code`, default `clp` |
 
-Confirm exact Starken JSON field names against a live `consultarTarifas` response and tighten the parser if needed.
+When `optionData.carrier_service_code` is set, the Worker picks one `listaTarifas` row instead of comparing all quotes:
+
+| `carrier_service_code` | `tipoEntrega.codigoTipoEntrega` | `tipoServicio.codigoTipoServicio` | Starken delivery |
+|------------------------|---------------------------------|-----------------------------------|------------------|
+| `standard` | `2` | `0` | DOMICILIO, NORMAL |
+
+If `carrier_service_code` is omitted but `listaTarifas` is present, the Worker falls back to the largest `costoTotal` in the list. Unknown service codes or no matching row return HTTP **422**.
 
 ### Provider `curl` example
 
@@ -348,3 +359,52 @@ curl --location 'https://restservices.starken.cl/apiprd/starkenservices/rest/con
     "rutCliente": ""
   }'
 ```
+
+### Example: `consultarTarifas` response
+
+HTTP **200** from Starken (representative success body):
+
+```json
+{
+  "type": "consultarCoberturaRespuesta",
+  "codigoRespuesta": 1,
+  "mensajeRespuesta": "Busqueda exitosa.",
+  "listaTarifas": [
+    {
+      "costoTotal": 11830.0,
+      "diasEntrega": 2,
+      "tipoEntrega": {
+        "codigoTipoEntrega": 1,
+        "descripcionTipoEntrega": "AGENCIA"
+      },
+      "tipoServicio": {
+        "codigoTipoServicio": 0,
+        "descripcionTipoServicio": "NORMAL"
+      }
+    },
+    {
+      "costoTotal": 11830.0,
+      "diasEntrega": 2,
+      "tipoEntrega": {
+        "codigoTipoEntrega": 2,
+        "descripcionTipoEntrega": "DOMICILIO"
+      },
+      "tipoServicio": {
+        "codigoTipoServicio": 0,
+        "descripcionTipoServicio": "NORMAL"
+      }
+    }
+  ]
+}
+```
+
+| Field | Notes |
+|-------|--------|
+| `type` | `consultarCoberturaRespuesta` |
+| `codigoRespuesta` | `1` = success (confirm other codes with Starken) |
+| `mensajeRespuesta` | Human-readable status |
+| `listaTarifas` | One row per delivery option |
+| `listaTarifas[].costoTotal` | Quote in CLP (Worker source for `calculated_amount`) |
+| `listaTarifas[].diasEntrega` | Estimated delivery days |
+| `listaTarifas[].tipoEntrega` | AGENCIA (`codigoTipoEntrega` 1) or DOMICILIO (2), etc. |
+| `listaTarifas[].tipoServicio` | e.g. NORMAL (`codigoTipoServicio` 0) |

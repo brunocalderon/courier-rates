@@ -7,6 +7,24 @@ export type ParsedCalculateRequest =
   | { ok: true; body: CourierScopedCalculatePriceRequest }
   | { ok: false; status: number; message: string }
 
+/** Best-effort `optionData` for error responses before full validation. */
+export function optionDataFromRequestBody(
+  raw: unknown,
+): Record<string, unknown> {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {}
+  }
+  const optionData = (raw as Record<string, unknown>).optionData
+  if (
+    optionData !== null &&
+    typeof optionData === 'object' &&
+    !Array.isArray(optionData)
+  ) {
+    return optionData as Record<string, unknown>
+  }
+  return {}
+}
+
 export function parseCalculateRequestBody(
   raw: unknown,
 ): ParsedCalculateRequest {

@@ -58,7 +58,7 @@ Medusa calculated shipping: https://docs.medusajs.com/resources/references/types
 ## Learned User Preferences
 
 - Use a **Wrangler-only** toolchain for this repo (not the Cloudflare `cf` CLI or `cloudflare.config.ts`).
-- Courier endpoints must return the same JSON envelope for **success and error** across all carriers (`status`, `courier`, price fields, `message`).
+- Courier endpoints must return a shared JSON shape across carriers: success echoes `optionData` (`carrier_id`, `carrier_service_code`) plus price fields (no `message`); errors add `message`.
 - For agent verification, use **Hono CLI with `--runtime workerd`**, not `wrangler dev`.
 
 ## Learned Workspace Facts

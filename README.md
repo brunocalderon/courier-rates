@@ -48,16 +48,16 @@ Post a body aligned with Medusa fulfillment `calculatePrice` inputs (`optionData
 
 ## Response format
 
-Success and error use the same envelope:
+Successful responses echo `optionData` (`carrier_id`, `carrier_service_code` when sent) and omit `message`:
 
 ```json
 {
   "status": "success",
-  "courier": "starken",
+  "carrier_id": "starken",
+  "carrier_service_code": "standard",
   "calculated_amount": 4990,
   "is_calculated_price_tax_inclusive": false,
-  "currency_code": "clp",
-  "message": ""
+  "currency_code": "clp"
 }
 ```
 
