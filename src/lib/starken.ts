@@ -136,10 +136,28 @@ type StarkenTarifaFilter = {
   codigoTipoServicio: number
 }
 
+const STARKEN_OPTION_ID_PREFIX = 'starken_'
+
+function serviceCodeFromOptionId(id: string): string {
+  const trimmed = id.trim()
+  if (trimmed.startsWith(STARKEN_OPTION_ID_PREFIX)) {
+    const suffix = trimmed.slice(STARKEN_OPTION_ID_PREFIX.length)
+    if (suffix.length > 0) {
+      return suffix
+    }
+  }
+  return trimmed
+}
+
+/** Medusa often sends fulfillment option `id` (e.g. `starken_standard`); explicit `carrier_service_code` wins. */
 function readCarrierServiceCode(optionData: Record<string, unknown>): string | null {
   const raw = optionData.carrier_service_code
   if (typeof raw === 'string' && raw.trim().length > 0) {
     return raw.trim()
+  }
+  const idRaw = optionData.id
+  if (typeof idRaw === 'string' && idRaw.trim().length > 0) {
+    return serviceCodeFromOptionId(idRaw)
   }
   return null
 }

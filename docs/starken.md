@@ -319,7 +319,7 @@ Unmatched communes (no Starken service) return HTTP **422**.
 | `context.items` | `alto`, `ancho`, `largo`, `kilos` | Total weight; max dimensions per axis (single bulto) |
 | Wrangler vars | `cuentaCorriente`, `cuentaCorrienteDV` | Account |
 | `data.rut_cliente` | `rutCliente` | Optional |
-| `optionData.carrier_service_code` | — | Selects a row from Starken `listaTarifas` (see below) |
+| `optionData.carrier_service_code` or `optionData.id` | — | Selects a row from Starken `listaTarifas` (see below). `id` values like `starken_standard` map to service code `standard`. |
 
 ### Map Starken response → Medusa price
 
@@ -329,13 +329,13 @@ Unmatched communes (no Starken service) return HTTP **422**.
 | `is_calculated_price_tax_inclusive` | `true` (CLP quotes) |
 | `currency_code` | From `context.currency_code`, default `clp` |
 
-When `optionData.carrier_service_code` is set, the Worker picks one `listaTarifas` row instead of comparing all quotes:
+When `optionData.carrier_service_code` or `optionData.id` is set, the Worker picks one `listaTarifas` row instead of comparing all quotes (`carrier_service_code` takes precedence; `starken_<code>` ids strip the `starken_` prefix):
 
 | `carrier_service_code` | `tipoEntrega.codigoTipoEntrega` | `tipoServicio.codigoTipoServicio` | Starken delivery |
 |------------------------|---------------------------------|-----------------------------------|------------------|
 | `standard` | `2` | `0` | DOMICILIO, NORMAL |
 
-If `carrier_service_code` is omitted but `listaTarifas` is present, the Worker falls back to the largest `costoTotal` in the list. Unknown service codes or no matching row return HTTP **422**.
+If neither field is set but `listaTarifas` is present, the Worker falls back to the largest `costoTotal` in the list. Unknown service codes or no matching row return HTTP **422**.
 
 ### Provider `curl` example
 

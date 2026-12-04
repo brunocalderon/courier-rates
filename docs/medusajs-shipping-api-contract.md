@@ -231,7 +231,7 @@ Authorization: Bearer <API_BEARER_TOKEN>
 }
 ```
 
-`optionData` keys such as `carrier_id` and `carrier_service_code` are provider-defined shipping-option metadata. Chile addresses: put the **commune** in `city` and a normalized region ISO code in `province` (e.g. `cl-rm`). Line-item `weight`, `length`, `width`, and `height` on the item or nested `variant` are **grams** and **millimeters** (per unit). Omit optional context fields when unavailable.
+`optionData` keys such as `carrier_id`, `carrier_service_code`, and Medusa fulfillment option `id` (e.g. `starken_standard` for Starken) are provider-defined shipping-option metadata. Chile addresses: put the **commune** in `city` and a normalized region ISO code in `province` (e.g. `cl-rm`). Line-item `weight`, `length`, `width`, and `height` on the item or nested `variant` are **grams** and **millimeters** (per unit). Omit optional context fields when unavailable.
 
 ### 4.2. Successful response — HTTP 200
 
