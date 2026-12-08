@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const csvPath = join(root, 'docs/starken_medusa_localities.csv')
+const csvPath = join(root, 'docs/chile_starken_localities.csv')
 const outPath = join(root, 'src/lib/starken-localities.generated.ts')
 
 function parseCsv(content) {

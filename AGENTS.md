@@ -63,8 +63,8 @@ Medusa calculated shipping: https://docs.medusajs.com/resources/references/types
 
 ## Learned Workspace Facts
 
-- **Starken** — `POST /starken/calculate` (`src/routes/starken.ts`): `consultarTarifas` in `src/lib/starken.ts`; `STARKEN_BASIC_AUTH` is JSON `rut`/`clave`; commune lookup via `docs/starken_medusa_localities.csv` → `src/lib/starken-localities.generated.ts`.
-- **Trepan** — `POST /trepan/calculate` (`src/routes/trepan.ts`): pricing stub in `src/lib/trepan.ts`; `TREPAN_API_TOKEN`.
+- **Starken** — `POST /starken/calculate` (`src/routes/starken.ts`): `consultarTarifas` in `src/lib/starken.ts`; `STARKEN_BASIC_AUTH` is JSON `rut`/`clave`; commune lookup via `docs/chile_starken_localities.csv` → `src/lib/starken-localities.generated.ts`.
+- **Trepan** — `POST /trepan/calculate` (`src/routes/trepan.ts`): static rates in `src/lib/trepan.ts` from `docs/chile_trepan_static_rates.csv` → `trepan-rates.generated.ts` (20 kg box break); `TREPAN_API_TOKEN` (required secret, unused for static pricing).
 - **Medusa entry** — `POST /api/calculate` (`src/routes/api.ts`): body includes `courier`; dispatch via `src/lib/fetch-courier-rate.ts`.
 - JSON envelope: `src/lib/courier-rate-response.ts`. Input types: `src/lib/medusa-types.ts`.
 - Also: `GET /api`, `GET /api/health`, `GET /`.

@@ -13,7 +13,7 @@ Medusa v2 calls a fulfillment provider’s `calculatePrice(optionData, data, con
 
 Weights and dimensions on line items are **grams** and **millimeters** (Medusa catalog units). The Worker converts to Starken **kilos** and **centimeters**.
 
-Chile checkout addresses: put the **commune** in `shipping_address.city` and the **region ISO code** in `shipping_address.province` (e.g. `Providencia` + `cl-rm`), matching [starken_medusa_localities.csv](./starken_medusa_localities.csv).
+Chile checkout addresses: put the **commune** in `shipping_address.city` and the **region ISO code** in `shipping_address.province` (e.g. `Providencia` + `cl-rm`), matching [chile_starken_localities.csv](./chile_starken_localities.csv).
 
 ### Example: Medusa checkout → `POST /starken/calculate`
 
@@ -273,7 +273,7 @@ Sent to Starken as HTTP headers `rut` and `clave`.
 
 ## Commune → Starken city code
 
-Mapping table: [starken_medusa_localities.csv](./starken_medusa_localities.csv). Regenerate the Worker index after CSV changes:
+Mapping table: [chile_starken_localities.csv](./chile_starken_localities.csv). Regenerate the Worker index after CSV changes:
 
 ```bash
 npm run generate:starken-localities

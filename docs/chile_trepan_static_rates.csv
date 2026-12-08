@@ -1,0 +1,37 @@
+region,city,price,weight_break_kg,currency_code,is_enabled
+cl-rm,Cerrillos,3600,23,clp,true
+cl-rm,Cerro Navia,3600,23,clp,true
+cl-rm,Colina,5600,23,clp,true
+cl-rm,Conchalí,3600,23,clp,true
+cl-rm,El Bosque,3600,23,clp,true
+cl-rm,Estación Central,3600,23,clp,true
+cl-rm,Huechuraba,3600,23,clp,true
+cl-rm,Independencia,3600,23,clp,true
+cl-rm,La Cisterna,3600,23,clp,true
+cl-rm,La Florida,3600,23,clp,true
+cl-rm,La Granja,3600,23,clp,true
+cl-rm,La Pintana,3600,23,clp,true
+cl-rm,La Reina,3600,23,clp,true
+cl-rm,Las Condes,3600,23,clp,true
+cl-rm,Lo Barnechea,4000,23,clp,true
+cl-rm,Lo Espejo,3600,23,clp,true
+cl-rm,Lo Prado,3600,23,clp,true
+cl-rm,Macul,3600,23,clp,true
+cl-rm,Maipú,3600,23,clp,true
+cl-rm,Ñuñoa,3600,23,clp,true
+cl-rm,Padre Hurtado,5600,23,clp,true
+cl-rm,Pedro Aguirre Cerda,3600,23,clp,true
+cl-rm,Peñalolén,3600,23,clp,true
+cl-rm,Providencia,3600,23,clp,true
+cl-rm,Puente Alto,4000,23,clp,true
+cl-rm,Pudahuel,3600,23,clp,true
+cl-rm,Quilicura,3600,23,clp,true
+cl-rm,Quinta Normal,3600,23,clp,true
+cl-rm,Recoleta,3600,23,clp,true
+cl-rm,Renca,3600,23,clp,true
+cl-rm,San Bernardo,4000,23,clp,true
+cl-rm,San Joaquín,3600,23,clp,true
+cl-rm,San Miguel,3600,23,clp,true
+cl-rm,San Ramón,3600,23,clp,true
+cl-rm,Santiago,3600,23,clp,true
+cl-rm,Vitacura,3600,23,clp,true

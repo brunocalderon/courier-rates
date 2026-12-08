@@ -9,7 +9,7 @@ Built with [Hono](https://hono.dev) on [Cloudflare Workers](https://developers.c
 | Courier | Endpoint | Status |
 |---------|----------|--------|
 | Starken | `POST /starken/calculate` | Live (`consultarTarifas`) |
-| Trepan | `POST /trepan/calculate` | Stub (501 until pricing API is documented) |
+| Trepan | `POST /trepan/calculate` | Static commune rates (20 kg boxes); see `docs/trepan.md` |
 
 Unified entry for Medusa: `POST /api/calculate` with `courier` in the body.
 
@@ -110,6 +110,7 @@ Production secrets from `.env`: `npm run release:secrets` (or `bash scripts/rele
 | `npm run release:secrets` | Push secrets from `.env` to the deployed Worker |
 | `npm run typecheck` | Regenerate Starken locality index, `wrangler types`, TypeScript |
 | `npm run generate:starken-localities` | Regenerate `src/lib/starken-localities.generated.ts` from CSV |
+| `npm run generate:trepan-rates` | Regenerate `src/lib/trepan-rates.generated.ts` from CSV |
 
 ## Development
 

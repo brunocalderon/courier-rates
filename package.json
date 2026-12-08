@@ -7,7 +7,8 @@
     "deploy": "wrangler deploy",
     "release:secrets": "bash scripts/release-secrets.sh",
     "generate:starken-localities": "node scripts/generate-starken-localities.mjs",
-    "typecheck": "npm run generate:starken-localities && wrangler types && tsc"
+    "generate:trepan-rates": "node scripts/generate-trepan-rates.mjs",
+    "typecheck": "npm run generate:starken-localities && npm run generate:trepan-rates && wrangler types && tsc"
   },
   "dependencies": {
     "hono": "^5.0.0-rc.1"
