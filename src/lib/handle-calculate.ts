@@ -1,11 +1,11 @@
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import {
-  courierPriceError,
-  courierPriceSuccess,
-} from './courier-price-response'
+  courierRateError,
+  courierRateSuccess,
+} from './courier-rate-response'
 import type { AppEnv } from './env'
-import { fetchCourierPrice, type CourierId } from './fetch-courier-price'
+import { fetchCourierRate, type CourierId } from './fetch-courier-rate'
 import {
   currencyCodeFromContext,
   optionDataFromRequestBody,
@@ -22,14 +22,14 @@ export async function handleCalculate(
     try {
       raw = await c.req.json()
     } catch {
-      return c.json(courierPriceError(courier, 'Invalid JSON body', null, {}), 400)
+      return c.json(courierRateError(courier, 'Invalid JSON body', null, {}), 400)
     }
   }
 
   const parsed = parseCalculateRequestBody(raw)
   if (!parsed.ok) {
     return c.json(
-      courierPriceError(
+      courierRateError(
         courier,
         parsed.message,
         null,
@@ -43,7 +43,7 @@ export async function handleCalculate(
   const optionDataRecord = optionData ?? {}
   const currencyFromContext = currencyCodeFromContext(context)
 
-  const result = await fetchCourierPrice(
+  const result = await fetchCourierRate(
     c.env,
     courier,
     optionData ?? {},
@@ -53,7 +53,7 @@ export async function handleCalculate(
 
   if (!result.ok) {
     return c.json(
-      courierPriceError(
+      courierRateError(
         courier,
         result.message,
         currencyFromContext,
@@ -67,6 +67,6 @@ export async function handleCalculate(
     result.currency_code ?? currencyFromContext ?? null
 
   return c.json(
-    courierPriceSuccess(optionDataRecord, courier, result.price, currency),
+    courierRateSuccess(optionDataRecord, courier, result.price, currency),
   )
 }

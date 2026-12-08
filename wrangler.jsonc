@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "courier-prices",
+  "name": "courier-rates",
   "workers_dev": true,
   "preview_urls": false,
   "placement": {

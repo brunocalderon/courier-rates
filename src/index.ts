@@ -21,7 +21,7 @@ app.route('/trepan', trepan)
 
 app.get('/', (c) => {
   return c.json({
-    message: 'courier-prices API',
+    message: 'courier-rates API',
     docs: '/api',
     health: '/api/health',
     calculate: 'POST /api/calculate',

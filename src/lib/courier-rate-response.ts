@@ -1,20 +1,20 @@
 import type { CalculatedShippingOptionPrice } from './medusa-types'
 
-export type CourierPriceStatus = 'success' | 'error'
+export type CourierRateStatus = 'success' | 'error'
 
 type CourierOptionEcho = {
   carrier_id: string
   carrier_service_code?: string
 }
 
-export type CourierPriceSuccessResponse = CourierOptionEcho & {
+export type CourierRateSuccessResponse = CourierOptionEcho & {
   status: 'success'
   calculated_amount: number
   is_calculated_price_tax_inclusive: boolean
   currency_code: string | null
 }
 
-export type CourierPriceErrorResponse = CourierOptionEcho & {
+export type CourierRateErrorResponse = CourierOptionEcho & {
   status: 'error'
   calculated_amount: 0
   is_calculated_price_tax_inclusive: false
@@ -22,9 +22,9 @@ export type CourierPriceErrorResponse = CourierOptionEcho & {
   message: string
 }
 
-export type CourierPriceResponse =
-  | CourierPriceSuccessResponse
-  | CourierPriceErrorResponse
+export type CourierRateResponse =
+  | CourierRateSuccessResponse
+  | CourierRateErrorResponse
 
 function readOptionDataString(
   optionData: Record<string, unknown>,
@@ -53,12 +53,12 @@ function carrierFieldsFromOptionData(
   return { carrier_id }
 }
 
-export function courierPriceSuccess(
+export function courierRateSuccess(
   optionData: Record<string, unknown>,
   defaultCarrierId: string,
   price: CalculatedShippingOptionPrice,
   currencyCode: string | null,
-): CourierPriceSuccessResponse {
+): CourierRateSuccessResponse {
   return {
     status: 'success',
     ...carrierFieldsFromOptionData(optionData, defaultCarrierId),
@@ -68,12 +68,12 @@ export function courierPriceSuccess(
   }
 }
 
-export function courierPriceError(
+export function courierRateError(
   defaultCarrierId: string,
   message: string,
   currencyCode: string | null = null,
   optionData: Record<string, unknown> = {},
-): CourierPriceErrorResponse {
+): CourierRateErrorResponse {
   return {
     status: 'error',
     ...carrierFieldsFromOptionData(optionData, defaultCarrierId),

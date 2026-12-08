@@ -9,7 +9,7 @@ import { fetchTrepanPrice } from './trepan'
 export const COURIER_IDS = ['starken', 'trepan'] as const
 export type CourierId = (typeof COURIER_IDS)[number]
 
-export type CourierPriceResult =
+export type CourierRateResult =
   | {
       ok: true
       price: CalculatedShippingOptionPrice
@@ -27,13 +27,13 @@ export function parseCourierId(value: string): CourierId | null {
   }
 }
 
-export async function fetchCourierPrice(
+export async function fetchCourierRate(
   env: AppEnv['Bindings'],
   courier: CourierId,
   optionData: Record<string, unknown>,
   data: Record<string, unknown>,
   context: CalculatePriceContext,
-): Promise<CourierPriceResult> {
+): Promise<CourierRateResult> {
   switch (courier) {
     case 'starken': {
       const basicAuth = env.STARKEN_BASIC_AUTH

@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-This document specifies Medusa's native fulfillment-provider contract for calculated shipping prices and the HTTP contract used by **courier-prices** (the external rate service).
+This document specifies Medusa's native fulfillment-provider contract for calculated shipping prices and the HTTP contract used by **courier-rates** (the external rate service).
 
 Medusa does not impose an HTTP API on couriers. A custom fulfillment provider adapts its native TypeScript interface to the external service. The shipping option must use `price_type: "calculated"`.
 
@@ -160,9 +160,9 @@ x-publishable-api-key: <publishable_api_key>
 
 The endpoint returns the updated cart. The client cannot set the shipping amount through a native `amount` input.
 
-## 4. Courier-prices HTTP contract
+## 4. Courier-rates HTTP contract
 
-This section is not a Medusa-defined standard. The fulfillment provider POSTs the same three native arguments to **courier-prices** without a separate flattened rate schema.
+This section is not a Medusa-defined standard. The fulfillment provider POSTs the same three native arguments to **courier-rates** without a separate flattened rate schema.
 
 Per-carrier route:
 

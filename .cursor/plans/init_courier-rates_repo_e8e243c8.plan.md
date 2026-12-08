@@ -1,12 +1,12 @@
 ---
-name: Init courier-prices repo
-overview: Bootstrap an empty `courier-prices` repository as a Hono-on-Cloudflare Workers HTTP service mirroring [courier-labels](file:///Users/bruno/Code/courier-labels), exposing normalized Medusa v2 calculated-shipping price shapes, with Starken/Trepan integration stubs and provider documentation placeholders.
+name: Init courier-rates repo
+overview: Bootstrap an empty `courier-rates` repository as a Hono-on-Cloudflare Workers HTTP service mirroring [courier-labels](file:///Users/bruno/Code/courier-labels), exposing normalized Medusa v2 calculated-shipping price shapes, with Starken/Trepan integration stubs and provider documentation placeholders.
 todos:
   - id: scaffold-tooling
     content: Add package.json, wrangler.jsonc, tsconfig, .gitignore, .env.example, release-secrets.sh, README, AGENTS.md
     status: completed
   - id: core-app
-    content: Implement src/index.ts, bearer-auth, env, medusa-types, courier-price-response, fetch-courier-price
+    content: Implement src/index.ts, bearer-auth, env, medusa-types, courier-rate-response, fetch-courier-rate
     status: completed
   - id: routes-stubs
     content: Add api + starken + trepan POST /calculate routes and 501 stubs in lib/starken.ts & lib/trepan.ts
@@ -20,18 +20,18 @@ todos:
 isProject: false
 ---
 
-# Initialize courier-prices (Medusa courier pricing Worker)
+# Initialize courier-rates (Medusa courier pricing Worker)
 
 ## Reference architecture
 
 [courier-labels](file:///Users/bruno/Code/courier-labels) is the template: **Wrangler-only** Cloudflare Worker, **Hono v5**, shared **Bearer auth** (`API_BEARER_TOKEN`), per-courier modules, unified JSON envelope, and [`docs/`](file:///Users/bruno/Code/courier-labels/docs/) for provider APIs.
 
-`courier-prices` differs in domain: **POST body** quotes (cart context) instead of **GET** label-by-id, and responses align with Medusa’s [`CalculatedShippingOptionPrice`](https://docs.medusajs.com/resources/references/types/types/types.CalculatedShippingOptionPrice) (`calculated_amount`, `is_calculated_price_tax_inclusive`).
+`courier-rates` differs in domain: **POST body** quotes (cart context) instead of **GET** label-by-id, and responses align with Medusa’s [`CalculatedShippingOptionPrice`](https://docs.medusajs.com/resources/references/types/types/types.CalculatedShippingOptionPrice) (`calculated_amount`, `is_calculated_price_tax_inclusive`).
 
 ```mermaid
 sequenceDiagram
   participant Medusa as MedusaFulfillmentProvider
-  participant Worker as courier_prices_Worker
+  participant Worker as courier_rates_Worker
   participant Starken as StarkenPricingAPI
   participant Trepan as CadiosPricingAPI
 
@@ -53,8 +53,8 @@ Copy and rename the toolchain from [courier-labels/package.json](file:///Users/b
 
 | File | Changes |
 |------|---------|
-| `package.json` | `name`: `courier-prices`; same scripts (`dev`, `build`, `deploy`, `release:secrets`, `typecheck`) |
-| `wrangler.jsonc` | `name`: `courier-prices`; drop ZPL `rules`; keep `secrets.required`: `API_BEARER_TOKEN`, `STARKEN_BASIC_AUTH`, `TREPAN_API_TOKEN` (same carrier creds as labels until pricing auth diverges) |
+| `package.json` | `name`: `courier-rates`; same scripts (`dev`, `build`, `deploy`, `release:secrets`, `typecheck`) |
+| `wrangler.jsonc` | `name`: `courier-rates`; drop ZPL `rules`; keep `secrets.required`: `API_BEARER_TOKEN`, `STARKEN_BASIC_AUTH`, `TREPAN_API_TOKEN` (same carrier creds as labels until pricing auth diverges) |
 | `.env.example` | Same three secrets with comments tuned for **pricing** |
 | `README.md` | Purpose, auth, `POST /api/calculate`, per-courier routes, quick start |
 | `AGENTS.md` | Same skill table as labels; workspace facts for prices API and Hono CLI verification |
@@ -69,8 +69,8 @@ src/
   middleware/bearer-auth.ts
   lib/env.ts
   lib/medusa-types.ts      # Input DTO + output types (no @medusajs/* dep)
-  lib/courier-price-response.ts
-  lib/fetch-courier-price.ts
+  lib/courier-rate-response.ts
+  lib/fetch-courier-rate.ts
   lib/starken.ts           # stub
   lib/trepan.ts            # stub
   routes/api.ts
@@ -96,7 +96,7 @@ Reuse from labels with minimal edits:
 - **Input** (`CourierCalculatePriceRequest`): `courier` (`starken` \| `trepan`), `optionData`, `data`, `context` with the fields a Chile quote will need: `shipping_address`, `from_location`, `items` (qty, weight/dimensions when present), `currency_code`, plus index signature for hook-merged context.
 - **Medusa output** (`CalculatedShippingOptionPrice`): `calculated_amount: number`, `is_calculated_price_tax_inclusive: boolean`.
 
-**`src/lib/courier-price-response.ts`** — same pattern as [`courier-response.ts`](file:///Users/bruno/Code/courier-labels/src/lib/courier-response.ts):
+**`src/lib/courier-rate-response.ts`** — same pattern as [`courier-response.ts`](file:///Users/bruno/Code/courier-labels/src/lib/courier-response.ts):
 
 ```ts
 // success: status + courier + price fields (+ optional currency_code, metadata)
@@ -118,14 +118,14 @@ Reuse from labels with minimal edits:
 Handler flow:
 
 1. `c.req.json()` with lightweight validation (required `context`, Chile `shipping_address` when courier needs it).
-2. [`fetch-courier-price.ts`](file:///Users/bruno/Code/courier-labels/src/lib/fetch-courier-zpl.ts) — switch on `courier`, read secrets from `env`, delegate to `lib/starken.ts` / `lib/trepan.ts`.
-3. Map `CourierPriceResult` to envelope + HTTP status.
+2. [`fetch-courier-rate.ts`](file:///Users/bruno/Code/courier-labels/src/lib/fetch-courier-zpl.ts) — switch on `courier`, read secrets from `env`, delegate to `lib/starken.ts` / `lib/trepan.ts`.
+3. Map `CourierRateResult` to envelope + HTTP status.
 
 **Stubs (until docs filled):** `fetchStarkenPrice` / `fetchTrepanPrice` return `{ ok: false, status: 501, message: '… not implemented; see docs/starken.md' }` so the Worker deploys and auth/contract can be tested without blocking checkout wiring later.
 
 ## Documentation placeholders
 
-[`docs/README.md`](file:///Users/bruno/Code/courier-labels/docs/README.md) — index table: Starken / Trepan pricing (TBD), link to courier-labels for **label** APIs, document **courier-prices** Bearer auth.
+[`docs/README.md`](file:///Users/bruno/Code/courier-labels/docs/README.md) — index table: Starken / Trepan pricing (TBD), link to courier-labels for **label** APIs, document **courier-rates** Bearer auth.
 
 **`docs/starken.md`** — sections to fill: base URL, auth (`STARKEN_BASIC_AUTH`), request fields mapped from Medusa `context` (origin/destination comuna, weight, bultos, service code from `optionData`), response → `calculated_amount` / tax flag, example `curl` to provider and to this Worker.
 
@@ -139,4 +139,4 @@ Handler flow:
 
 ## Future Medusa wiring (not in this PR)
 
-A fulfillment provider in Medusa (similar to [`chile-commune-shipping/service.ts`](file:///Users/bruno/Code/medusajs-optima/apps/backend/src/modules/chile-commune-shipping/service.ts)) would call `POST ${COURIER_PRICES_URL}/api/calculate` from `calculatePrice`, passing through `optionData`, `data`, and `context`, and map the Worker success envelope to `CalculatedShippingOptionPrice`.
+A fulfillment provider in Medusa (similar to [`chile-commune-shipping/service.ts`](file:///Users/bruno/Code/medusajs-optima/apps/backend/src/modules/chile-commune-shipping/service.ts)) would call `POST ${COURIER_RATES_URL}/api/calculate` from `calculatePrice`, passing through `optionData`, `data`, and `context`, and map the Worker success envelope to `CalculatedShippingOptionPrice`.

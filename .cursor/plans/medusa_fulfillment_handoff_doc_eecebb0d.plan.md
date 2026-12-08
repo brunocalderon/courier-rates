@@ -1,6 +1,6 @@
 ---
 name: Medusa fulfillment handoff doc
-overview: "Add a partial implementation plan in courier-prices `docs/` for medusajs-optima agents: a Starken-focused, additive fulfillment provider that calls `POST /api/calculate`, aligned with existing Optima patterns and the shipping API contract."
+overview: "Add a partial implementation plan in courier-rates `docs/` for medusajs-optima agents: a Starken-focused, additive fulfillment provider that calls `POST /api/calculate`, aligned with existing Optima patterns and the shipping API contract."
 todos:
   - id: draft-handoff-md
     content: Write docs/medusajs-optima-fulfillment-plan.md (architecture, phases, Optima paths, Starken-only additive scope)
@@ -18,7 +18,7 @@ isProject: false
 
 ## Goal
 
-Create **[docs/medusajs-optima-fulfillment-plan.md](docs/medusajs-optima-fulfillment-plan.md)** — a **partial, agent-oriented plan** (not a full spec) that lets **medusajs-optima** implement calculated Starken rates via the **courier-prices** Worker without re-deriving contracts from scattered files.
+Create **[docs/medusajs-optima-fulfillment-plan.md](docs/medusajs-optima-fulfillment-plan.md)** — a **partial, agent-oriented plan** (not a full spec) that lets **medusajs-optima** implement calculated Starken rates via the **courier-rates** Worker without re-deriving contracts from scattered files.
 
 Index it from **[docs/README.md](docs/README.md)** under a new row (e.g. “Medusa Optima handoff”).
 
@@ -26,7 +26,7 @@ Index it from **[docs/README.md](docs/README.md)** under a new row (e.g. “Medu
 
 | In scope (document + Phase 1 targets) | Out of scope (call out explicitly) |
 |--------------------------------------|-------------------------------------|
-| Custom fulfillment **module provider** in Optima | Changes inside **courier-prices** (already live for Starken) |
+| Custom fulfillment **module provider** in Optima | Changes inside **courier-rates** (already live for Starken) |
 | `calculatePrice` → HTTP → map to `CalculatedShippingOptionPrice` | **Label purchase**, tracking, returns (`createFulfillment` beyond no-op) — **courier-labels** repo |
 | One or more **calculated** shipping options for **Starken** | **Trepan** (Worker stub 501) |
 | **Additive** checkout: keep flat Estándar/Express + Envío por comuna | Replacing commune fixed rates |
@@ -39,8 +39,8 @@ Primary contract reference (link, do not duplicate): **[docs/medusajs-shipping-a
 sequenceDiagram
   participant Store as StoreAPI
   participant Fulfillment as FulfillmentModule
-  participant Provider as CourierPricesProvider
-  participant Worker as courier_prices_Worker
+  participant Provider as CourierRatesProvider
+  participant Worker as courier_rates_Worker
 
   Store->>Fulfillment: POST /store/shipping-options/:id/calculate
   Fulfillment->>Provider: calculatePrice(optionData, data, context)
@@ -61,14 +61,14 @@ Mirror the existing calculated provider, but swap DB lookup for HTTP:
 - **Checkout flow**: [`docs/store-checkout-api.md`](file:///Users/bruno/Code/medusajs-optima/docs/store-checkout-api.md), [`docs/chile-commune-shipping-rates.md`](file:///Users/bruno/Code/medusajs-optima/docs/chile-commune-shipping-rates.md) (calculate → add shipping method).
 - **Chile addresses** (must match Worker locality lookup): [`docs/chile-communes.md`](file:///Users/bruno/Code/medusajs-optima/docs/chile-communes.md) — `city` = commune name, `province` = `cl-rm` style.
 
-Suggested new module path (document as recommendation, not prescriptive): `apps/backend/src/modules/courier-prices-shipping/` with `static identifier = "courier_prices"` (final name left as a short “decision” subsection).
+Suggested new module path (document as recommendation, not prescriptive): `apps/backend/src/modules/courier-rates-shipping/` with `static identifier = "courier_rates"` (final name left as a short “decision” subsection).
 
 ## Partial plan sections to write
 
 ### 1. Prerequisites
 
-- Deployed or local **courier-prices** base URL and `API_BEARER_TOKEN`.
-- Optima env (document suggested names): `COURIER_PRICES_URL`, `COURIER_PRICES_API_TOKEN` — wired in `medusa-config.ts` provider `options` (per Medusa fulfillment guide: secrets via config, not persisted in shipping `data`).
+- Deployed or local **courier-rates** base URL and `API_BEARER_TOKEN`.
+- Optima env (document suggested names): `COURIER_RATES_URL`, `COURIER_RATES_API_TOKEN` — wired in `medusa-config.ts` provider `options` (per Medusa fulfillment guide: secrets via config, not persisted in shipping `data`).
 - Stock location linked to the new fulfillment provider and fulfillment set (same as commune provider today).
 - Catalog: variants that require shipping must have **weight and dimensions** populated; Worker rejects missing parcel data ([`src/lib/starken-parcel.ts`](src/lib/starken-parcel.ts)).
 
@@ -76,7 +76,7 @@ Suggested new module path (document as recommendation, not prescriptive): `apps/
 
 Document a **blocking verification** for Optima agents:
 
-- **courier-prices** interprets `context.items[].variant.weight|length|width|height` as **grams / millimeters** ([`docs/starken.md`](docs/starken.md), [`docs/medusajs-shipping-api-contract.md`](docs/medusajs-shipping-api-contract.md)).
+- **courier-rates** interprets `context.items[].variant.weight|length|width|height` as **grams / millimeters** ([`docs/starken.md`](docs/starken.md), [`docs/medusajs-shipping-api-contract.md`](docs/medusajs-shipping-api-contract.md)).
 - Medusa’s default catalog unit for weight is often documented as **kilograms**; if Optima stores kg, the provider must **normalize context** before POSTing (multiply weight by 1000, confirm dimension units) — do not assume pass-through works until validated on a real cart.
 
 Include a one-line “proof” task: log or integration-test `calculatePrice` input vs a known SKU.
@@ -94,12 +94,12 @@ Include a one-line “proof” task: log or integration-test `calculatePrice` in
   - On error envelope or non-2xx: `MedusaError` with `INVALID_DATA` or `UNEXPECTED_STATE` and `message` from Worker when present; set fetch timeout (document e.g. 10–15s).
 - [ ] `createFulfillment` / `cancelFulfillment` — empty labels, `{}` data (pricing-only phase); note future **courier-labels** hook-up.
 
-Extract a small private `fetchCourierPrice()` in the service (single place for headers, JSON parse, error mapping).
+Extract a small private `fetchCourierRate()` in the service (single place for headers, JSON parse, error mapping).
 
 ### 4. Phase 1 — Shipping options and seed
 
-- [ ] Register provider in `medusa-config.ts` (`id`: e.g. `courier-prices`).
-- [ ] Link stock location ↔ `fp_courier_prices_courier-prices` (exact ID follows Medusa `fp_{identifier}_{config id}` rule — document formula).
+- [ ] Register provider in `medusa-config.ts` (`id`: e.g. `courier-rates`).
+- [ ] Link stock location ↔ `fp_courier_rates_courier-rates` (exact ID follows Medusa `fp_{identifier}_{config id}` rule — document formula).
 - [ ] Add calculated option(s), e.g. **“Envío Starken”**:
   - `price_type: "calculated"`
   - `optionData` / shipping option `data`: `{ "carrier_id": "starken", "carrier_service_code": "standard" }` (align with Worker examples in [`docs/starken.md`](docs/starken.md))
@@ -109,7 +109,7 @@ Extract a small private `fetchCourierPrice()` in the service (single place for h
 
 ### 5. Phase 1 — Verification
 
-- [ ] HTTP integration test under `apps/backend/integration-tests/http/` (follow [`admin-carts.spec.ts`](file:///Users/bruno/Code/medusajs-optima/apps/backend/integration-tests/http/carts/admin-carts.spec.ts) + commune flow): mock **courier-prices** at network layer **or** document opt-in live test with env — prefer **mocked `fetch`** in test to avoid external dependency.
+- [ ] HTTP integration test under `apps/backend/integration-tests/http/` (follow [`admin-carts.spec.ts`](file:///Users/bruno/Code/medusajs-optima/apps/backend/integration-tests/http/carts/admin-carts.spec.ts) + commune flow): mock **courier-rates** at network layer **or** document opt-in live test with env — prefer **mocked `fetch`** in test to avoid external dependency.
 - [ ] Manual: Store flow `GET /store/shipping-options` → `POST .../calculate` → `POST .../shipping-methods` with Providencia + `cl-rm` address ([`docs/starken.md`](docs/starken.md) curl parity).
 
 ### 6. Phase 2+ (stub only in handoff)
@@ -118,17 +118,17 @@ Short bullets for later agents: Trepan when Worker is live; quote persistence in
 
 ### 7. Deliverables in medusajs-optima (reminder for agents)
 
-When implementation lands in Optima, add **`docs/courier-prices-shipping.md`** (HTTP env, option codes, checkout notes) and index in [`docs/README.md`](file:///Users/bruno/Code/medusajs-optima/docs/README.md) — **not** part of this courier-prices PR unless you want a one-line forward link.
+When implementation lands in Optima, add **`docs/courier-rates-shipping.md`** (HTTP env, option codes, checkout notes) and index in [`docs/README.md`](file:///Users/bruno/Code/medusajs-optima/docs/README.md) — **not** part of this courier-rates PR unless you want a one-line forward link.
 
 ### 8. Skills and commands (agent box)
 
 - Load **`building-with-medusa`** + fulfillment MCP guide before coding.
 - Optima: `pnpm dev`, `pnpm test:integration:http`, `cd apps/backend && pnpm medusa db:migrate` after seed changes.
-- courier-prices validation for agents touching the Worker: `npx hono request /api/calculate --runtime workerd` ([AGENTS.md](AGENTS.md)).
+- courier-rates validation for agents touching the Worker: `npx hono request /api/calculate --runtime workerd` ([AGENTS.md](AGENTS.md)).
 
 ## File edits in this repo
 
 1. **Create** [docs/medusajs-optima-fulfillment-plan.md](docs/medusajs-optima-fulfillment-plan.md) with the sections above (~150–220 lines; concise checklists, links, one architecture diagram).
 2. **Update** [docs/README.md](docs/README.md) — table row pointing to the handoff doc and stating it targets **medusajs-optima** agents.
 
-No application code changes in courier-prices for this task.
+No application code changes in courier-rates for this task.

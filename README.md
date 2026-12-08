@@ -1,4 +1,4 @@
-# courier-prices
+# courier-rates
 
 HTTP API that returns **normalized shipping prices** for Medusa v2 calculated shipping options. Each courier is exposed under its own path; responses use one JSON envelope so fulfillment providers can quote checkout the same way everywhere.
 

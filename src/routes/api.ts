@@ -1,7 +1,7 @@
 import { createFactory } from 'hono/factory'
-import { courierPriceError } from '../lib/courier-price-response'
+import { courierRateError } from '../lib/courier-rate-response'
 import type { AppEnv } from '../lib/env'
-import { parseCourierId } from '../lib/fetch-courier-price'
+import { parseCourierId } from '../lib/fetch-courier-rate'
 import { handleCalculate } from '../lib/handle-calculate'
 import { optionDataFromRequestBody } from '../lib/validate-calculate-request'
 
@@ -11,7 +11,7 @@ export const api = factory.createApp()
 
 api.get('/', (c) => {
   return c.json({
-    name: 'courier-prices',
+    name: 'courier-rates',
     version: '0.0.0',
     calculate: 'POST /api/calculate',
   })
@@ -29,12 +29,12 @@ api.post('/calculate', async (c) => {
   try {
     raw = await c.req.json()
   } catch {
-    return c.json(courierPriceError('unknown', 'Invalid JSON body', null, {}), 400)
+    return c.json(courierRateError('unknown', 'Invalid JSON body', null, {}), 400)
   }
 
   if (raw === null || typeof raw !== 'object') {
     return c.json(
-      courierPriceError('unknown', 'Request body must be a JSON object', null, {}),
+      courierRateError('unknown', 'Request body must be a JSON object', null, {}),
       400,
     )
   }
@@ -44,7 +44,7 @@ api.post('/calculate', async (c) => {
   const courierRaw = record.courier
   if (typeof courierRaw !== 'string') {
     return c.json(
-      courierPriceError('unknown', 'courier is required', null, optionData),
+      courierRateError('unknown', 'courier is required', null, optionData),
       400,
     )
   }
@@ -52,7 +52,7 @@ api.post('/calculate', async (c) => {
   const courier = parseCourierId(courierRaw)
   if (courier === null) {
     return c.json(
-      courierPriceError(
+      courierRateError(
         courierRaw,
         `Unsupported courier: ${courierRaw}`,
         null,

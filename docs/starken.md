@@ -9,7 +9,7 @@ Starken **labels** are documented in courier-labels (`impresionByOrdenFlete`). *
 | URL | `POST /starken/calculate` (or `POST /api/calculate` with `"courier": "starken"`) |
 | Auth | `Authorization: Bearer <API_BEARER_TOKEN>` |
 
-Medusa v2 calls a fulfillment provider’s `calculatePrice(optionData, data, context)`. A Starken integration POSTs that same trio to courier-prices (see [medusajs-shipping-api-contract.md](./medusajs-shipping-api-contract.md)). Map a successful Worker body to Medusa’s `CalculatedShippingOptionPrice` using `calculated_amount` and `is_calculated_price_tax_inclusive`.
+Medusa v2 calls a fulfillment provider’s `calculatePrice(optionData, data, context)`. A Starken integration POSTs that same trio to courier-rates (see [medusajs-shipping-api-contract.md](./medusajs-shipping-api-contract.md)). Map a successful Worker body to Medusa’s `CalculatedShippingOptionPrice` using `calculated_amount` and `is_calculated_price_tax_inclusive`.
 
 Weights and dimensions on line items are **grams** and **millimeters** (Medusa catalog units). The Worker converts to Starken **kilos** and **centimeters**.
 

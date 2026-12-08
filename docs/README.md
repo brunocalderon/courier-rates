@@ -14,6 +14,6 @@ How to obtain shipping quotes from each supported carrier and map them to this W
 
 Label printing for the same carriers lives in the sibling **[courier-labels](https://github.com/)** project (ZPL APIs, not quotes).
 
-This Worker exposes a unified JSON API for calculated prices; see each doc for `curl` examples against both the **provider** (once documented) and **courier-prices**.
+This Worker exposes a unified JSON API for calculated prices; see each doc for `curl` examples against both the **provider** (once documented) and **courier-rates**.
 
-**courier-prices auth:** set Worker secret `API_BEARER_TOKEN` and send `Authorization: Bearer <token>` on all routes except `GET /` and `GET /api/health`.
+**courier-rates auth:** set Worker secret `API_BEARER_TOKEN` and send `Authorization: Bearer <token>` on all routes except `GET /` and `GET /api/health`.

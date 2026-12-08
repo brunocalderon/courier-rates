@@ -11,7 +11,7 @@ Trepan **labels** use `GET /api/v1/shipments/{shipment_code}` on `https://cargo.
 | URL | `POST /trepan/calculate` (or `POST /api/calculate` with `"courier": "trepan"`) |
 | Auth | `Authorization: Bearer <API_BEARER_TOKEN>` |
 
-### Request example (courier-prices)
+### Request example (courier-rates)
 
 ```bash
 curl -X POST 'http://localhost:8787/trepan/calculate' \

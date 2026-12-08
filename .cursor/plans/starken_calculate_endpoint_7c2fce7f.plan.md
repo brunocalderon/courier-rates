@@ -3,7 +3,7 @@ name: Starken calculate endpoint
 overview: "Replace the Starken 501 stub by implementing `fetchStarkenPrice`: validate Medusa `context`, resolve `codigoCiudad` via the localities CSV, call `consultarTarifas` with JSON credentials from `STARKEN_BASIC_AUTH`, and return the existing courier price envelope."
 todos:
   - id: wrangler-vars
-    content: Add Starken Wrangler vars + regenerate types; wire env through fetch-courier-price
+    content: Add Starken Wrangler vars + regenerate types; wire env through fetch-courier-rate
     status: completed
   - id: localities
     content: Implement starken-localities.ts loading starken_medusa_localities.csv with normalized lookup
@@ -28,14 +28,14 @@ The Worker already exposes the Medusa-shaped HTTP surface described in [docs/med
 
 - `POST /starken/calculate` and `POST /api/calculate` with `"courier": "starken"`
 - Body: `{ optionData?, data?, context }` via [`parseCalculateRequestBody`](src/lib/validate-calculate-request.ts)
-- Response envelope: [`courier-price-response.ts`](src/lib/courier-price-response.ts) (`status`, `calculated_amount`, `is_calculated_price_tax_inclusive`, `currency_code`, `message`)
+- Response envelope: [`courier-rate-response.ts`](src/lib/courier-rate-response.ts) (`status`, `calculated_amount`, `is_calculated_price_tax_inclusive`, `currency_code`, `message`)
 
 [`fetchStarkenPrice`](src/lib/starken.ts) still returns **501**. All new work is in Starken mapping + upstream HTTP + configuration—not new routes.
 
 ```mermaid
 sequenceDiagram
   participant Medusa as MedusaProvider
-  participant Worker as courier_prices
+  participant Worker as courier_rates
   participant CSV as starken_localities
   participant Starken as consultarTarifas
 
@@ -61,7 +61,7 @@ sequenceDiagram
 | `STARKEN_ORIGIN_CITY` | Default origin commune when `context.from_location` is absent |
 | `STARKEN_ORIGIN_PROVINCE` | Default origin region (e.g. `cl-rm`) |
 
-After editing `wrangler.jsonc`, run `npm run typecheck` so [`worker-configuration.d.ts`](worker-configuration.d.ts) and [`AppEnv`](src/lib/env.ts) include the new bindings. Pass `env` into `fetchStarkenPrice` from [`fetch-courier-price.ts`](src/lib/fetch-courier-price.ts) (signature change).
+After editing `wrangler.jsonc`, run `npm run typecheck` so [`worker-configuration.d.ts`](worker-configuration.d.ts) and [`AppEnv`](src/lib/env.ts) include the new bindings. Pass `env` into `fetchStarkenPrice` from [`fetch-courier-rate.ts`](src/lib/fetch-courier-rate.ts) (signature change).
 
 Update [.env.example](.env.example) and [README.md](README.md) / [docs/starken.md](docs/starken.md): pricing auth = JSON rut/clave (labels Worker may still use Basic elsewhere).
 
@@ -134,7 +134,7 @@ Per [AGENTS.md](AGENTS.md):
 | File | Change |
 | --- | --- |
 | [wrangler.jsonc](wrangler.jsonc) | `vars` for Starken account / origin defaults |
-| [src/lib/fetch-courier-price.ts](src/lib/fetch-courier-price.ts) | Pass `env` to Starken |
+| [src/lib/fetch-courier-rate.ts](src/lib/fetch-courier-rate.ts) | Pass `env` to Starken |
 | [src/lib/starken.ts](src/lib/starken.ts) | Full implementation |
 | `src/lib/starken-localities.ts` (new) | CSV → lookup |
 | `src/lib/starken-parcel.ts` (new, optional) | Weight/dimension aggregation |

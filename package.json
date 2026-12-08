@@ -1,5 +1,5 @@
 {
-  "name": "courier-prices",
+  "name": "courier-rates",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

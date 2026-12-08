@@ -1,6 +1,6 @@
-# MedusaJS Optima — courier-prices fulfillment handoff
+# MedusaJS Optima — courier-rates fulfillment handoff
 
-Partial implementation plan for **medusajs-optima** agents: add a calculated shipping fulfillment provider that quotes **Starken** via the **courier-prices** Cloudflare Worker. This is agent-oriented (checklists + pointers), not a full Medusa spec.
+Partial implementation plan for **medusajs-optima** agents: add a calculated shipping fulfillment provider that quotes **Starken** via the **courier-rates** Cloudflare Worker. This is agent-oriented (checklists + pointers), not a full Medusa spec.
 
 **Contract (do not re-derive):** [medusajs-shipping-api-contract.md](./medusajs-shipping-api-contract.md)  
 **Starken / Worker behavior:** [starken.md](./starken.md)
@@ -11,7 +11,7 @@ Partial implementation plan for **medusajs-optima** agents: add a calculated shi
 
 | In scope (Phase 1) | Out of scope |
 | --- | --- |
-| Custom fulfillment **module provider** in `medusajs-optima` | Changes in **courier-prices** (Starken pricing is already live) |
+| Custom fulfillment **module provider** in `medusajs-optima` | Changes in **courier-rates** (Starken pricing is already live) |
 | `calculatePrice` → `POST /api/calculate` → `CalculatedShippingOptionPrice` | Labels, tracking, returns — **courier-labels** repo + `createFulfillment` beyond no-op |
 | **Starken** calculated option(s) | **Trepan** (Worker returns 501 until documented) |
 | **Additive** checkout: keep flat Estándar/Express + Envío por comuna | Replacing commune fixed rates |
@@ -24,8 +24,8 @@ Partial implementation plan for **medusajs-optima** agents: add a calculated shi
 sequenceDiagram
   participant Store as StoreAPI
   participant Fulfillment as FulfillmentModule
-  participant Provider as CourierPricesProvider
-  participant Worker as courier_prices_Worker
+  participant Provider as CourierRatesProvider
+  participant Worker as courier_rates_Worker
 
   Store->>Fulfillment: POST /store/shipping-options/:id/calculate
   Fulfillment->>Provider: calculatePrice(optionData, data, context)
@@ -52,15 +52,15 @@ Mirror the existing **calculated** provider, but call HTTP instead of the commun
 | Checkout | `docs/store-checkout-api.md`, `docs/chile-commune-shipping-rates.md` |
 | Chile addresses | `docs/chile-communes.md` — `city` = commune name, `province` = region address value (`cl-rm`, …) |
 
-**Suggested new module:** `apps/backend/src/modules/courier-prices-shipping/`  
-**Suggested `static identifier`:** `courier_prices` (final name is a small product decision below).
+**Suggested new module:** `apps/backend/src/modules/courier-rates-shipping/`  
+**Suggested `static identifier`:** `courier_rates` (final name is a small product decision below).
 
 ### Naming decision (optional)
 
 | Choice | `medusa-config.ts` provider `id` | Stored `provider_id` example |
 | --- | --- | --- |
-| Recommended | `courier-prices` | `fp_courier_prices_courier-prices` |
-| Alternative | `courier` | `fp_courier_prices_courier` |
+| Recommended | `courier-rates` | `fp_courier_rates_courier-rates` |
+| Alternative | `courier` | `fp_courier_rates_courier` |
 
 Medusa builds fulfillment provider IDs as `fp_{static identifier}_{config id}` (see commune: `fp_chile_commune_shipping_chile-commune` in `initial-data-seed.ts`).
 
@@ -68,14 +68,14 @@ Medusa builds fulfillment provider IDs as `fp_{static identifier}_{config id}` (
 
 ## Prerequisites
 
-1. **courier-prices** reachable from the Medusa backend (local `http://localhost:8787` or deployed Worker URL).
+1. **courier-rates** reachable from the Medusa backend (local `http://localhost:8787` or deployed Worker URL).
 2. **Bearer token** matching Worker secret `API_BEARER_TOKEN`.
 3. **Optima environment** (suggested names; wire in `medusa-config.ts` provider `options`, not shipping `data`):
 
    | Variable | Purpose |
    | --- | --- |
-   | `COURIER_PRICES_URL` | Base URL, no trailing slash (e.g. `https://courier-prices.example.workers.dev`) |
-   | `COURIER_PRICES_API_TOKEN` | Same value as Worker `API_BEARER_TOKEN` |
+   | `COURIER_RATES_URL` | Base URL, no trailing slash (e.g. `https://courier-rates.example.workers.dev`) |
+   | `COURIER_RATES_API_TOKEN` | Same value as Worker `API_BEARER_TOKEN` |
 
 4. **Stock location** linked to the new fulfillment provider and existing fulfillment set (same pattern as `CHILE_COMMUNE_SHIPPING_PROVIDER_ID` links in seed).
 5. **Catalog:** shippable variants need weight and dimensions; the Worker rejects quotes without parcel data ([`src/lib/starken-parcel.ts`](../src/lib/starken-parcel.ts)).
@@ -84,7 +84,7 @@ Medusa builds fulfillment provider IDs as `fp_{static identifier}_{config id}` (
 
 ## Physical units (blocking verification)
 
-**courier-prices** treats line-item `variant.weight` as **grams** and `length` / `width` / `height` as **millimeters** ([starken.md](./starken.md), [contract §4.1](./medusajs-shipping-api-contract.md#41-request-body)).
+**courier-rates** treats line-item `variant.weight` as **grams** and `length` / `width` / `height` as **millimeters** ([starken.md](./starken.md), [contract §4.1](./medusajs-shipping-api-contract.md#41-request-body)).
 
 Medusa product docs often describe **kilograms** for `variant.weight`. Do **not** assume pass-through from `calculatePrice` context until verified on Optima’s catalog.
 
@@ -94,8 +94,8 @@ Medusa product docs often describe **kilograms** for `variant.weight`. Do **not*
 
 ## Phase 1 — Provider module
 
-- [ ] Add `apps/backend/src/modules/courier-prices-shipping/index.ts` (`ModuleProvider(Modules.FULFILLMENT)`).
-- [ ] Service extends `AbstractFulfillmentProviderService` with `static identifier = "courier_prices"`.
+- [ ] Add `apps/backend/src/modules/courier-rates-shipping/index.ts` (`ModuleProvider(Modules.FULFILLMENT)`).
+- [ ] Service extends `AbstractFulfillmentProviderService` with `static identifier = "courier_rates"`.
 - [ ] Constructor reads `options` from config: `{ baseUrl: string, apiToken: string }` (injected via `medusa-config.ts`).
 - [ ] `getFulfillmentOptions()` — e.g. `{ id: "starken_standard", name: "Starken estándar" }` (must align with shipping option `data.id` if used).
 - [ ] `canCalculate()` → `true`.
@@ -106,7 +106,7 @@ Medusa product docs often describe **kilograms** for `variant.weight`. Do **not*
   - `POST ${baseUrl}/api/calculate` with `Authorization: Bearer ${apiToken}`, `Content-Type: application/json`, timeout ~10–15s.
   - HTTP 200 and `status === "success"` → return only `{ calculated_amount, is_calculated_price_tax_inclusive }`.
   - Otherwise → `MedusaError` (`INVALID_DATA` when Worker `message` describes user/checkout issues; `UNEXPECTED_STATE` for transport/parse failures).
-- [ ] Private `fetchCourierPrice()` — single place for fetch, JSON parse, envelope validation, error mapping.
+- [ ] Private `fetchCourierRate()` — single place for fetch, JSON parse, envelope validation, error mapping.
 - [ ] `createFulfillment()` / `cancelFulfillment()` — `{ data: {}, labels: [] }` (pricing-only); document future **courier-labels** integration.
 
 **Do not** add fulfillment-module `dependencies` for HTTP-only quoting; credentials stay in provider `options`.
@@ -115,11 +115,11 @@ Register in `medusa-config.ts`:
 
 ```typescript
 {
-  resolve: "./src/modules/courier-prices-shipping",
-  id: "courier-prices",
+  resolve: "./src/modules/courier-rates-shipping",
+  id: "courier-rates",
   options: {
-    baseUrl: process.env.COURIER_PRICES_URL,
-    apiToken: process.env.COURIER_PRICES_API_TOKEN,
+    baseUrl: process.env.COURIER_RATES_URL,
+    apiToken: process.env.COURIER_RATES_API_TOKEN,
   },
 },
 ```
@@ -128,14 +128,14 @@ Register in `medusa-config.ts`:
 
 ## Phase 1 — Shipping options and seed
 
-- [ ] Constant e.g. `COURIER_PRICES_SHIPPING_PROVIDER_ID = "fp_courier_prices_courier-prices"`.
+- [ ] Constant e.g. `COURIER_RATES_SHIPPING_PROVIDER_ID = "fp_courier_rates_courier-rates"`.
 - [ ] `link.create` stock location ↔ new `fulfillment_provider_id` (alongside manual and commune).
 - [ ] Add calculated option **Envío Starken** (additive — do not remove Estándar, Express, or Envío por comuna):
 
   | Field | Value |
   | --- | --- |
   | `price_type` | `calculated` |
-  | `provider_id` | `fp_courier_prices_courier-prices` |
+  | `provider_id` | `fp_courier_rates_courier-rates` |
   | `data` | `{ "id": "starken_standard", "carrier_id": "starken", "carrier_service_code": "standard" }` |
   | `service_zone_id` / `shipping_profile_id` | Same as existing Chile seed options |
   | Rules | `enabled_in_store` / `is_return` consistent with seed |
@@ -152,7 +152,7 @@ Register in `medusa-config.ts`:
   2. `POST /store/shipping-options/{starken_option_id}/calculate` with `{ "cart_id": "…" }`
   3. `POST /store/carts/{id}/shipping-methods` with `{ "option_id": "…" }`  
   Use Providencia + `cl-rm`; compare amounts with [starken.md](./starken.md) curl to `POST /api/calculate`.
-- [ ] **Worker-only check** (courier-prices repo): `npx hono request /api/calculate --runtime workerd` with Bearer header ([AGENTS.md](../AGENTS.md)).
+- [ ] **Worker-only check** (courier-rates repo): `npx hono request /api/calculate --runtime workerd` with Bearer header ([AGENTS.md](../AGENTS.md)).
 
 **Storefront UX:** If calculate fails, omit or hide the Starken option (same guidance as commune rates in `docs/chile-commune-shipping-rates.md`); customers keep manual / commune choices.
 
@@ -169,7 +169,7 @@ Register in `medusa-config.ts`:
 
 ## Deliverables in medusajs-optima (after implementation)
 
-Add **`docs/courier-prices-shipping.md`** (env vars, provider ID, option codes, checkout notes) and index it in **`docs/README.md`**. This handoff stays in **courier-prices** as the cross-repo entry point.
+Add **`docs/courier-rates-shipping.md`** (env vars, provider ID, option codes, checkout notes) and index it in **`docs/README.md`**. This handoff stays in **courier-rates** as the cross-repo entry point.
 
 ---
 
@@ -188,6 +188,6 @@ Add **`docs/courier-prices-shipping.md`** (env vars, provider ID, option codes, 
 
 | Repo | Role |
 | --- | --- |
-| **courier-prices** | Rate quotes (`POST /api/calculate`, `POST /starken/calculate`) |
+| **courier-rates** | Rate quotes (`POST /api/calculate`, `POST /starken/calculate`) |
 | **courier-labels** | Label ZPL / fulfillment execution (future Phase 2+) |
 | **medusajs-optima** | Fulfillment provider + shipping options + checkout |
