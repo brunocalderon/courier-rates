@@ -109,13 +109,8 @@ function resolveAddressCodigoCiudad(
   return { ok: true, codigoCiudad: lookup.codigoCiudad }
 }
 
-function readRutCliente(data: Record<string, unknown>): string {
-  const raw = data.rut_cliente
-  if (typeof raw === 'string') {
-    return raw.trim()
-  }
-  return ''
-}
+/** Chilean IVA applied to Starken `costoTotal` (quoted net of tax). */
+const STARKEN_IVA_MULTIPLIER = 1.19
 
 /** Round CLP shipping quotes up to the next 100 (e.g. 5760 → 5800). */
 function roundStarkenAmountUpToHundred(amount: number): number {
@@ -359,7 +354,7 @@ export async function fetchStarkenPrice(
   env: AppEnv['Bindings'],
   basicAuth: string,
   optionData: Record<string, unknown>,
-  data: Record<string, unknown>,
+  _data: Record<string, unknown>,
   context: CalculatePriceContext,
 ): Promise<StarkenPriceResult> {
   const credentials = parseStarkenCredentials(basicAuth)
@@ -442,7 +437,7 @@ export async function fetchStarkenPrice(
     kilos: parcelResult.parcel.kilos,
     cuentaCorriente,
     cuentaCorrienteDV,
-    rutCliente: readRutCliente(data),
+    rutCliente: '',
   }
 
   let response: Response
@@ -499,7 +494,9 @@ export async function fetchStarkenPrice(
   return {
     ok: true,
     price: {
-      calculated_amount: roundStarkenAmountUpToHundred(amountResult.amount),
+      calculated_amount: roundStarkenAmountUpToHundred(
+        amountResult.amount * STARKEN_IVA_MULTIPLIER,
+      ),
       is_calculated_price_tax_inclusive: true,
     },
     currency_code: currency,
