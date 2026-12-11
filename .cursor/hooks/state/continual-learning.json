@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "lastRunAtMs": 0,
-  "turnsSinceLastRun": 6,
-  "lastTranscriptMtimeMs": null,
-  "lastProcessedGenerationId": "e882d392-430f-4b93-82a1-55ad6c2e57db",
+  "lastRunAtMs": 1797005786767,
+  "turnsSinceLastRun": 4,
+  "lastTranscriptMtimeMs": 1797005786603.9646,
+  "lastProcessedGenerationId": "ed2e0fc4-7c1f-49d7-99ce-44951c54b0a2",
   "trialStartedAtMs": null
 }

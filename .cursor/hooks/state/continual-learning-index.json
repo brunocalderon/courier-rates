@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "lastUpdatedAtMs": 1797005848429,
+  "transcripts": {
+    "279b26aa-272d-46f6-a1d9-1382c5c9d902/279b26aa-272d-46f6-a1d9-1382c5c9d902.jsonl": {
+      "mtimeMs": 1796693273054.0852,
+      "processedAtMs": 1797005848429
+    },
+    "35fd1a04-6e0c-4980-8d18-b83a5286a7d0/35fd1a04-6e0c-4980-8d18-b83a5286a7d0.jsonl": {
+      "mtimeMs": 1796998071913.2983,
+      "processedAtMs": 1797005848429
+    },
+    "5cf1c043-0aa3-4e02-b054-c6d8dd4d6526/5cf1c043-0aa3-4e02-b054-c6d8dd4d6526.jsonl": {
+      "mtimeMs": 1797005790352.2822,
+      "processedAtMs": 1797005848429
+    },
+    "5cf1c043-0aa3-4e02-b054-c6d8dd4d6526/subagents/a55cabe8-7f94-4bbc-af99-19301a24f32a.jsonl": {
+      "mtimeMs": 1797005845697.2378,
+      "processedAtMs": 1797005848429
+    },
+    "a1a0cf5b-c530-416b-a998-f202bccb3e06/a1a0cf5b-c530-416b-a998-f202bccb3e06.jsonl": {
+      "mtimeMs": 1796693142575.4087,
+      "processedAtMs": 1797005848429
+    },
+    "a1a0cf5b-c530-416b-a998-f202bccb3e06/subagents/78d95863-61b2-4cb9-93f0-7963d86f7835.jsonl": {
+      "mtimeMs": 1796693140972.7869,
+      "processedAtMs": 1797005848429
+    },
+    "d1cdaa39-3b01-4906-9846-29bb3e1dc2c9/d1cdaa39-3b01-4906-9846-29bb3e1dc2c9.jsonl": {
+      "mtimeMs": 1796691157774.4707,
+      "processedAtMs": 1797005848429
+    },
+    "deb029a4-afe8-4518-936e-ace6bd265a37/deb029a4-afe8-4518-936e-ace6bd265a37.jsonl": {
+      "mtimeMs": 1796690905392.0996,
+      "processedAtMs": 1797005848429
+    }
+  }
+}
