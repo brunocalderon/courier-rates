@@ -138,41 +138,6 @@ curl -sS -X POST 'http://localhost:8787/api/calculate' \
   }'
 ```
 
-### Example: optional customer RUT on `data`
-
-Forwarded to Starken as `rutCliente` when present:
-
-```bash
-curl -sS -X POST 'http://localhost:8787/starken/calculate' \
-  -H 'Authorization: Bearer YOUR_API_TOKEN' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "optionData": {},
-    "data": {
-      "rut_cliente": "12345678-9"
-    },
-    "context": {
-      "currency_code": "clp",
-      "shipping_address": {
-        "city": "Providencia",
-        "province": "cl-rm",
-        "country_code": "cl"
-      },
-      "items": [
-        {
-          "quantity": 1,
-          "variant": {
-            "weight": 1000,
-            "length": 200,
-            "width": 100,
-            "height": 100
-          }
-        }
-      ]
-    }
-  }'
-```
-
 ### Example: deployed Worker
 
 Replace the host; secrets and vars come from Cloudflare, not the curl:
@@ -306,7 +271,7 @@ Unmatched communes (no Starken service) return HTTP **422**.
 | `kilos` | number | Weight (kg) |
 | `cuentaCorriente` | string | Current account number |
 | `cuentaCorrienteDV` | string | Current account check digit |
-| `rutCliente` | string | Optional; from request `data.rut_cliente` or empty |
+| `rutCliente` | string | Always `""`; customer RUT is not sent |
 
 ### Map Medusa `context` → Starken request
 
@@ -318,8 +283,9 @@ Unmatched communes (no Starken service) return HTTP **422**.
 | `context.shipping_address` | `codigoCiudadDestino`, `codigoAgenciaDestino` | CSV lookup; agency `0` |
 | `context.items` | `alto`, `ancho`, `largo`, `kilos` | Total weight; max dimensions per axis (single bulto) |
 | Wrangler vars | `cuentaCorriente`, `cuentaCorrienteDV` | Account |
-| `data.rut_cliente` | `rutCliente` | Optional |
 | `optionData.carrier_service_code` or `optionData.id` | — | Selects a row from Starken `listaTarifas` (see below). `id` values like `starken_standard` map to service code `standard`. |
+
+`data` is accepted on calculate requests (Medusa contract) but is not mapped to Starken; `rutCliente` is always sent as an empty string.
 
 ### Map Starken response → Medusa price
 
@@ -331,9 +297,24 @@ Unmatched communes (no Starken service) return HTTP **422**.
 
 When `optionData.carrier_service_code` or `optionData.id` is set, the Worker picks one `listaTarifas` row instead of comparing all quotes (`carrier_service_code` takes precedence; `starken_<code>` ids strip the `starken_` prefix):
 
-| `carrier_service_code` | `tipoEntrega.codigoTipoEntrega` | `tipoServicio.codigoTipoServicio` | Starken delivery |
-|------------------------|---------------------------------|-----------------------------------|------------------|
-| `standard` | `2` | `0` | DOMICILIO, NORMAL |
+| `carrier_service_code` | Matched `listaTarifas` row |
+|------------------------|----------------------------|
+| `standard` | `tipoEntrega.codigoTipoEntrega` **2** (DOMICILIO) and `tipoServicio.codigoTipoServicio` **0** (NORMAL) |
+
+For `carrier_service_code` **`standard`** (or `optionData.id` **`starken_standard`**), the Worker selects the quote whose nested fields match:
+
+```json
+"tipoEntrega": {
+  "codigoTipoEntrega": 2,
+  "descripcionTipoEntrega": "DOMICILIO"
+},
+"tipoServicio": {
+  "codigoTipoServicio": 0,
+  "descripcionTipoServicio": "NORMAL"
+}
+```
+
+Matching uses the numeric codes only; descriptions come from Starken and are shown here for reference.
 
 If neither field is set but `listaTarifas` is present, the Worker falls back to the largest `costoTotal` in the list. Unknown service codes or no matching row return HTTP **422**.
 

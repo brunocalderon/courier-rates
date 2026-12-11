@@ -162,6 +162,7 @@ function tarifaFilterForCarrierServiceCode(
 ): StarkenTarifaFilter | { error: string } {
   switch (code) {
     case 'standard':
+      // listaTarifas row: DOMICILIO (codigoTipoEntrega 2) + NORMAL (codigoTipoServicio 0)
       return { codigoTipoEntrega: 2, codigoTipoServicio: 0 }
     default:
       return { error: `Unsupported Starken carrier_service_code "${code}"` }
