@@ -50,6 +50,61 @@ function buildLocalityIndex(): Map<string, LocalityRow> {
 
 const localityIndex = buildLocalityIndex()
 
+function buildComunaIndex(): Map<string, LocalityRow> {
+  const index = new Map<string, LocalityRow>()
+
+  for (const row of starkenLocalityRows) {
+    const key = normalizeLocalityToken(row.communeName)
+    const codigoCiudad =
+      row.codigoCiudad !== null && !Number.isNaN(row.codigoCiudad)
+        ? row.codigoCiudad
+        : Number.NaN
+
+    index.set(key, {
+      communeName: row.communeName,
+      regionIso: row.regionIso,
+      codigoCiudad,
+      matched: row.matched,
+    })
+  }
+
+  return index
+}
+
+const comunaIndex = buildComunaIndex()
+
+export type ComunaLookupResult =
+  | {
+      ok: true
+      codigoCiudad: number
+      communeName: string
+      regionIso: string
+    }
+  | { ok: false; reason: 'not_found' | 'unmatched' | 'invalid_input' }
+
+export function resolveCodigoCiudadByComuna(
+  comuna: string | null | undefined,
+): ComunaLookupResult {
+  if (typeof comuna !== 'string' || comuna.trim().length === 0) {
+    return { ok: false, reason: 'invalid_input' }
+  }
+
+  const row = comunaIndex.get(normalizeLocalityToken(comuna))
+  if (row === undefined) {
+    return { ok: false, reason: 'not_found' }
+  }
+  if (!row.matched || Number.isNaN(row.codigoCiudad)) {
+    return { ok: false, reason: 'unmatched' }
+  }
+
+  return {
+    ok: true,
+    codigoCiudad: row.codigoCiudad,
+    communeName: row.communeName,
+    regionIso: row.regionIso,
+  }
+}
+
 export function resolveCodigoCiudad(
   city: string | null | undefined,
   province: string | null | undefined,

@@ -26,6 +26,7 @@ app.get('/', (c) => {
     health: '/api/health',
     calculate: 'POST /api/calculate',
     starken: 'POST /starken/calculate',
+    starkenFrontend: 'POST /starken/frontend/calculate',
     trepan: 'POST /trepan/calculate',
   })
 })
