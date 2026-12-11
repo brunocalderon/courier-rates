@@ -76,6 +76,19 @@ function parsePositiveInt(value: string | null, label: string): number | { error
   return n
 }
 
+function readStarkenIvaMultiplier(
+  env: AppEnv['Bindings'],
+): number | { error: string } {
+  const raw =
+    requireEnvString(env, 'STARKEN_IVA_MULTIPLIER') ??
+    String(DEFAULT_STARKEN_IVA_MULTIPLIER)
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n <= 0) {
+    return { error: 'STARKEN_IVA_MULTIPLIER must be a positive number' }
+  }
+  return n
+}
+
 function localityErrorMessage(
   role: string,
   city: string,
@@ -109,8 +122,8 @@ function resolveAddressCodigoCiudad(
   return { ok: true, codigoCiudad: lookup.codigoCiudad }
 }
 
-/** Chilean IVA applied to Starken `costoTotal` (quoted net of tax). */
-const STARKEN_IVA_MULTIPLIER = 1.19
+/** Fallback when `STARKEN_IVA_MULTIPLIER` is unset (Chilean IVA on net `costoTotal`). */
+const DEFAULT_STARKEN_IVA_MULTIPLIER = 1.19
 
 /** Round CLP shipping quotes up to the next 100 (e.g. 5760 → 5800). */
 function roundStarkenAmountUpToHundred(amount: number): number {
@@ -387,6 +400,11 @@ export async function fetchStarkenPrice(
     return { ok: false, status: 503, message: codigoAgenciaOrigenParsed.error }
   }
 
+  const ivaMultiplier = readStarkenIvaMultiplier(env)
+  if (typeof ivaMultiplier === 'object') {
+    return { ok: false, status: 503, message: ivaMultiplier.error }
+  }
+
   const shippingAddress = context.shipping_address
   const destination = resolveAddressCodigoCiudad(shippingAddress, 'Destination')
   if (!destination.ok) {
@@ -496,7 +514,7 @@ export async function fetchStarkenPrice(
     ok: true,
     price: {
       calculated_amount: roundStarkenAmountUpToHundred(
-        amountResult.amount * STARKEN_IVA_MULTIPLIER,
+        amountResult.amount * ivaMultiplier,
       ),
       is_calculated_price_tax_inclusive: true,
     },

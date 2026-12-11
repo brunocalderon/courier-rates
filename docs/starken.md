@@ -225,6 +225,7 @@ Set in [wrangler.jsonc](../wrangler.jsonc) (override per environment as needed):
 | `STARKEN_CUENTA_CORRIENTE_DV` | `cuentaCorrienteDV` |
 | `STARKEN_CODIGO_CIUDAD_ORIGEN` | `codigoCiudadOrigen` when `context.from_location` is absent (e.g. `1` for Santiago RM) |
 | `STARKEN_CODIGO_AGENCIA_ORIGEN` | `codigoAgenciaOrigen` (e.g. `1197`) |
+| `STARKEN_IVA_MULTIPLIER` | Multiplier applied to net `costoTotal` before rounding (default `1.19`) |
 
 ### Secret `STARKEN_BASIC_AUTH`
 
